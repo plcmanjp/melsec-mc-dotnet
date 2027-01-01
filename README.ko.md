@@ -2,6 +2,18 @@
 
 .NET 10에서 MC 3E Binary를 읽는 라이브러리입니다. Q 형식과 iQ-R 확장 형식을 선택할 수 있습니다. PLC 쓰기 명령은 제공하지 않습니다.
 
+[GitHub Releases](https://github.com/plcmanjp/melsec-mc-dotnet/releases/latest)에서 `.nupkg` 파일과 SHA-256을 받습니다. 패키지를 `packages` 폴더에 넣고 .NET 10 프로젝트에서 다음 명령으로 설치합니다.
+
+```sh
+dotnet add package Melsec.Mc --source ./packages
+```
+
+## 시뮬레이터에서 읽기
+
+[시뮬레이터](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest)에서 아래 예제를 실행하면 로그에 `READ D100 x2`와 `READ M100 x1`이 표시됩니다.
+
+![Reader 예제의 두 읽기 요청](https://raw.githubusercontent.com/plcmanjp/melsec-mc-dotnet/main/docs/client.png)
+
 1. 로컬 시뮬레이터를 Q 형식, TCP, 5007번 포트로 시작합니다.
 2. 호환 데모 자동값을 켜거나 D100과 M100의 가상 값을 바꿉니다.
 3. 저장소에서 `dotnet run --project samples/Reader -- 5007 --monitor`를 실행합니다. Ctrl+C로 종료합니다.

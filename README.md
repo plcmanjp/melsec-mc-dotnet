@@ -4,7 +4,19 @@
 
 Read-only .NET 10 client for direct MC 3E Binary connections over IPv4 TCP or UDP. Supports Q and extended iQ-R device fields. Independent software, built for offline development with a local simulator.
 
+Download the `.nupkg` and SHA-256 file from [GitHub Releases](https://github.com/plcmanjp/melsec-mc-dotnet/releases/latest). Place the package in `packages` and run this in a .NET 10 project.
+
+```sh
+dotnet add package Melsec.Mc --source ./packages
+```
+
 ## Start with a simulator
+
+The [simulator](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest) records two reads from the sample below, `READ D100 x2` and `READ M100 x1`.
+
+![Reader sample requests in the simulator](https://raw.githubusercontent.com/plcmanjp/melsec-mc-dotnet/main/docs/client.png)
+
+
 
 Start a Q-format 3E Binary TCP simulator on 127.0.0.1 port 5007. Enable its demo values or edit D100 and M100. From this checkout run:
 
