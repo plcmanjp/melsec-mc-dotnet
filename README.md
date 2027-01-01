@@ -10,6 +10,26 @@ Download the `.nupkg` and SHA-256 file from [GitHub Releases](https://github.com
 dotnet add package Melsec.Mc --source ./packages
 ```
 
+## Read as JSON
+
+Extract the CLI ZIP from the latest Release and run it with the .NET 10 runtime.
+
+```powershell
+dotnet melsec-cli.dll read --device D100 --count 1 --json
+```
+
+```json
+{"ok":true,"device":"D100","index":100,"radix":10,"values":[1234],"endCode":"0000"}
+```
+
+The example assumes D100 is 1234. JSON reads default to 127.0.0.1 TCP 5007. Override via `--ip`, `--port` or `--udp`. Use `--device M100 --bit` for one bit. ZR input is decimal. The index field is the numeric device offset. JSON mode rejects writes. Exit codes are 0 for success, 1 for exchange failure and 2 for invalid arguments.
+
+```json
+{"ok":false,"error":"end_code","endCode":"0051"}
+```
+
+Error categories are `arguments`, `connection`, `timeout`, `protocol`, `end_code`. Without a PLC end code, endCode is null.
+
 ## Start with a simulator
 
 The [simulator](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest) records two reads from the sample below, `READ D100 x2` and `READ M100 x1`.

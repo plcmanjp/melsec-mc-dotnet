@@ -1,6 +1,8 @@
 name: Release
 on:
+  pull_request:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -29,9 +31,22 @@ jobs:
           dotnet run --project tests -c Release
           dotnet build samples/Reader -c Release
           dotnet pack src/Melsec.Mc -c Release -o release
-          $file = "Melsec.Mc.$v.nupkg"
-          $hash = (Get-FileHash "release/$file").Hash.ToLowerInvariant()
-          [IO.File]::WriteAllText((Join-Path $PWD "release/$file.sha256"), "$hash  $file`n", [Text.Encoding]::ASCII)
+          dotnet publish src/Cli -c Release -p:UseAppHost=false -p:DebugType=None -o "$env:RUNNER_TEMP/cli"
+          Copy-Item LICENSE,NOTICE,README.md,README.ko.md "$env:RUNNER_TEMP/cli"
+          $zip = "Melsec.Mc.Cli.$v.zip"
+          Compress-Archive "$env:RUNNER_TEMP/cli/*" "release/$zip"
+          Expand-Archive "release/$zip" "$env:RUNNER_TEMP/check"
+          dotnet "$env:RUNNER_TEMP/check/melsec-cli.dll" --help
+          $package = "Melsec.Mc.$v.nupkg"
+          $probe = "$env:RUNNER_TEMP/consumer"
+          dotnet new console --no-restore -o $probe -f net10.0
+          Copy-Item samples/Reader/Program.cs "$probe/Program.cs" -Force
+          dotnet add $probe package Melsec.Mc --version $v --source "$PWD/release" --package-directory "$env:RUNNER_TEMP/packages"
+          dotnet build $probe --no-restore -p:RestorePackagesPath="$env:RUNNER_TEMP/packages"
+          foreach ($file in $package,$zip) {
+            $hash = (Get-FileHash "release/$file").Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText((Join-Path $PWD "release/$file.sha256"), "$hash  $file`n", [Text.Encoding]::ASCII)
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: distribution

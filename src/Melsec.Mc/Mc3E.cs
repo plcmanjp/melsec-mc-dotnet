@@ -116,7 +116,7 @@ internal static class Mc3E
     private static void CheckResponse(ReadOnlySpan<byte> bytes)
     {
         var end = EndCode(bytes);
-        if (end != 0) throw new InvalidDataException($"MC 응답 오류 코드 {end:X4}.");
+        if (end != 0) throw new InvalidDataException($"MC 응답 오류 코드 {end:X4}.") { Data = { ["McEndCode"] = end } };
     }
 
     public static bool ParseBitReply(ReadOnlySpan<byte> bytes)

@@ -8,6 +8,26 @@
 dotnet add package Melsec.Mc --source ./packages
 ```
 
+## JSON으로 읽기
+
+최신 Release의 CLI ZIP을 풀고 .NET 10 런타임이 설치된 환경에서 실행하세요.
+
+```powershell
+dotnet melsec-cli.dll read --device D100 --count 1 --json
+```
+
+```json
+{"ok":true,"device":"D100","index":100,"radix":10,"values":[1234],"endCode":"0000"}
+```
+
+예시는 시뮬레이터의 D100을 1234로 설정한 결과입니다. JSON 읽기는 기본 127.0.0.1 TCP 5007을 사용합니다. `--ip`, `--port`, `--udp`로 변경합니다. 비트 한 점은 `--device M100 --bit`로 읽습니다. ZR은 10진수로 입력하며 index는 실제 주소 번호를 십진수로 표시합니다. JSON 모드에서는 쓰기를 받지 않습니다. 종료 코드는 성공 0, 통신 실패 1, 인수 오류 2입니다.
+
+```json
+{"ok":false,"error":"end_code","endCode":"0051"}
+```
+
+오류 유형은 `arguments`, `connection`, `timeout`, `protocol`, `end_code`입니다. PLC 응답 코드가 없으면 endCode는 null입니다.
+
 ## 시뮬레이터에서 읽기
 
 [시뮬레이터](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest)에서 아래 예제를 실행하면 로그에 `READ D100 x2`와 `READ M100 x1`이 표시됩니다.
