@@ -7,6 +7,7 @@ internal sealed class McTcpChannel : IMcConnection
 {
     private readonly TcpClient client;
     private readonly McClientOptions connection;
+    private ushort serial;
 
     private McTcpChannel(TcpClient client, McClientOptions connection) =>
         (this.client, this.connection) = (client, connection);
@@ -45,7 +46,7 @@ internal sealed class McTcpChannel : IMcConnection
 
     public async Task<byte[]> ExchangeAsync(byte[] request, CancellationToken stop)
     {
-        Mc3E.ValidateRead(request, connection.Series);
+        var frame = new McFrame(request, connection, serial++);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
         deadline.CancelAfter(connection.TimeoutMs);
         var token = deadline.Token;
@@ -53,13 +54,13 @@ internal sealed class McTcpChannel : IMcConnection
         {
             token.ThrowIfCancellationRequested();
             var stream = client.GetStream();
-            await stream.WriteAsync(request, token).ConfigureAwait(false);
-            var header = new byte[9];
+            await stream.WriteAsync(frame.Request, token).ConfigureAwait(false);
+            var header = new byte[frame.HeaderSize];
             await stream.ReadExactlyAsync(header, token).ConfigureAwait(false);
-            var response = new byte[Mc3E.ResponseSize(header)];
+            var response = new byte[frame.ResponseSize(header)];
             header.CopyTo(response, 0);
-            await stream.ReadExactlyAsync(response.AsMemory(9), token).ConfigureAwait(false);
-            return response;
+            await stream.ReadExactlyAsync(response.AsMemory(header.Length), token).ConfigureAwait(false);
+            return frame.Decode(response);
         }
         catch (Exception e) when (IsCancelledIo(e, token))
         {

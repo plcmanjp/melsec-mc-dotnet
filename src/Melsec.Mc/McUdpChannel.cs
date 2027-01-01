@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -33,8 +32,9 @@ internal static class McChannel
 // 3E 응답에는 요청 일련번호와 디바이스 주소가 없다. 한 요청에만 쓰는 로컬 포트로 늦은 응답을 격리한다.
 internal sealed class McUdpChannel : IMcConnection
 {
-    // 최대 응답 1,451바이트를 일반적인 Ethernet MTU 1,500 안에 둔다.
-    public int MaxReadWords => 720;
+    // 4E ASCII 응답도 UDP 페이로드 1472바이트 안에 둔다.
+    public int MaxReadWords => connection.WordLimit;
+    private ushort serial;
     private static readonly long[] ReuseAfter = new long[ushort.MaxValue + 1];
     private readonly McClientOptions connection;
     private readonly IPEndPoint target;
@@ -105,8 +105,7 @@ internal sealed class McUdpChannel : IMcConnection
     public async Task<byte[]> ExchangeAsync(byte[] request, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
-        Mc3E.ValidateRead(request, connection.Series);
-        if (BinaryPrimitives.ReadUInt16LittleEndian(request[^2..]) > MaxReadWords) throw new ArgumentOutOfRangeException(nameof(request));
+        var frame = new McFrame(request, connection, serial++);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
         deadline.CancelAfter(connection.TimeoutMs);
         var token = deadline.Token;
@@ -119,15 +118,16 @@ internal sealed class McUdpChannel : IMcConnection
             token.ThrowIfCancellationRequested();
             // 연결된 UDP 소켓은 지정한 PLC IP와 포트에서 보낸 응답만 받는다.
             await socket.ConnectAsync(target, token).ConfigureAwait(false);
-            if (await socket.SendAsync(request, SocketFlags.None, token).ConfigureAwait(false) != request.Length)
+            if (await socket.SendAsync(frame.Request, SocketFlags.None, token).ConfigureAwait(false) != frame.Request.Length)
                 throw new IOException("UDP 읽기 요청을 모두 보내지 못했습니다.");
             // 한 데이터그램만 받는다. 잘린 응답을 다음 응답과 합치거나 뒤쪽 데이터를 버리지 않는다.
-            var bytes = new byte[11 + MaxReadWords * 2 + 1];
+            int wordBytes = connection.DataMode == McDataMode.Ascii ? 4 : 2;
+            var bytes = new byte[frame.HeaderSize + (MaxReadWords + 1) * wordBytes + 1];
             int size = await socket.ReceiveAsync(bytes, SocketFlags.None, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (size == bytes.Length || Mc3E.ResponseSize(bytes.AsSpan(0, size)) != size)
+            if (size == bytes.Length)
                 throw new InvalidDataException("MC UDP 응답 길이가 일치하지 않습니다.");
-            return bytes[..size];
+            return frame.Decode(bytes.AsSpan(0,size));
         }
         catch (Exception error) when (McTcpChannel.IsCancelledIo(error, token))
         {

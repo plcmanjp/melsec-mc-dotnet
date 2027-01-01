@@ -12,12 +12,18 @@ public sealed record McClientOptions
     public int Port { get; init; } = 5007;
     public PlcSeries Series { get; init; }
     public McTransport Transport { get; init; }
+    public McFrameType FrameType { get; init; }
+    public McDataMode DataMode { get; init; }
+    internal int WordLimit => Transport == McTransport.Tcp ? Mc3E.MaxWords : DataMode == McDataMode.Ascii ? 360 : 720;
     public int TimeoutMs { get; init; } = 3000;
 
     internal IPEndPoint Endpoint()
     {
-        if (!Enum.IsDefined(Series) || !Enum.IsDefined(Transport))
+        if (!Enum.IsDefined(Series) || !Enum.IsDefined(Transport) ||
+            !Enum.IsDefined(FrameType) || !Enum.IsDefined(DataMode))
             throw new ArgumentException("기종과 전송 방식을 확인하세요.");
+        if (Series == PlcSeries.IQ_R && DataMode == McDataMode.Ascii)
+            throw new ArgumentException("iQ-R 확장 형식은 Binary만 지원합니다.");
         if (!IPAddress.TryParse(Host, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork
             || ip.ToString() != Host || ip.GetAddressBytes()[0] is 0 or >= 224)
             throw new ArgumentException("IPv4 주소를 확인하세요.", nameof(Host));
@@ -42,7 +48,7 @@ public sealed class McClient : IAsyncDisposable
         this.options = options;
     }
 
-    public int MaxReadWords => options.Transport == McTransport.Tcp ? Mc3E.MaxWords : 720;
+    public int MaxReadWords => options.WordLimit;
 
     public Task ConnectAsync(CancellationToken token = default) => Serial(async ct =>
     {
@@ -81,6 +87,8 @@ public sealed class McClient : IAsyncDisposable
     {
         if (!WordAddress.TryParse(address, out var start)) throw new FormatException("워드 주소를 확인하세요.");
         if (count < 1 || count > MaxReadWords) throw new ArgumentOutOfRangeException(nameof(count));
+        if (options.DataMode == McDataMode.Ascii && start.Area == WordArea.D && start.Number + count > 1_000_000)
+            throw new ArgumentOutOfRangeException(nameof(address));
         return Read(Mc3E.Request(new(start, count), options.Series), data => Mc3E.ParseReply(data, count), token);
     }
 
