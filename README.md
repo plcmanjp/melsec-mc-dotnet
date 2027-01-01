@@ -13,7 +13,7 @@ dotnet run --project tests
 dotnet run --project samples/Reader -- 5007 --monitor
 ```
 
-Press Ctrl+C to stop monitoring. Use `--udp` with a local UDP listener. To build a local NuGet package use `dotnet pack src/Melsec.Mc -c Release -o dist`. The package ID is `PlcManJP.Melsec.Mc`.
+Press Ctrl+C to stop monitoring. Use `--udp` with a local UDP listener. To build a local NuGet package use `dotnet pack src/Melsec.Mc -c Release -o dist`. The package ID is `Melsec.Mc`.
 
 ```csharp
 using Melsec.Mc;
