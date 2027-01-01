@@ -1,0 +1,39 @@
+# Melsec.Mc
+
+[한국어 사용 안내](README.ko.md)
+
+Read-only .NET 10 client for direct MC 3E Binary connections over IPv4 TCP or UDP. Supports Q and extended iQ-R device fields. Independent software, built for offline development with a local simulator.
+
+## Start with a simulator
+
+Start a Q-format 3E Binary TCP simulator on 127.0.0.1 port 5007. Enable its demo values or edit D100 and M100. From this checkout run:
+
+```sh
+dotnet run --project tests
+dotnet run --project samples/Reader -- 5007 --monitor
+```
+
+Press Ctrl+C to stop monitoring. Use `--udp` with a local UDP listener. To build a local NuGet package use `dotnet pack src/Melsec.Mc -c Release -o dist`. The package ID is `PlcManJP.Melsec.Mc`.
+
+```csharp
+using Melsec.Mc;
+
+await using var plc = new McClient(new() { Host = "127.0.0.1", Port = 5007 });
+await plc.ConnectAsync();
+ushort[] words = await plc.ReadWordsAsync("D100", 2);
+bool on = await plc.ReadBitAsync("M100");
+int position = await plc.ReadInt32Async("D102");
+float value = await plc.ReadFloatAsync("D104", highFirst: true);
+double scaled = McValue.Decode(words, McType.Int32, divisor: 1000);
+```
+
+## Contract
+
+- D and ZR use decimal indices. W uses hexadecimal. Read one bit at a time from M or L (decimal) and X, Y or B (hex). Bit indices are limited to 16 bits. Actual address availability depends on the device.
+- The client caps a single request at 960 words for TCP and 720 for UDP. Split larger ranges yourself. Multiple requests do not provide an atomic snapshot.
+- Set `Series = PlcSeries.IQ_R` only for extended-format devices. Set `Transport = McTransport.Udp` for datagrams. On non-loopback UDP the first open waits five seconds. Each request uses a separate local port with a 60-second reuse guard. UDP open cannot establish peer availability.
+- Calls on one client are serialized. A failed exchange invalidates the channel. Call `ConnectAsync` again before continuing. Pass a cancellation token to stop pending work. No automatic retries or writes.
+- `McDiagnostics` tracks host observations. Call `Interrupt()` after a gap. Polling can miss transitions.
+- Fixed direct route only. No ASCII, 4E, remote controls or module buffers. Validation uses synthetic fixtures and loopback servers. No hardware certification.
+
+[Development](CONTRIBUTING.md) | [Apache-2.0](LICENSE)

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>PlcManJP.Melsec.Mc</PackageId>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <Description>Read-only MC 3E Binary client for .NET with TCP and UDP transports.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md;../../LICENSE;../../NOTICE" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Checks" />
+  </ItemGroup>
+</Project>
