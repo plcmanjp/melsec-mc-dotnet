@@ -47,6 +47,25 @@ jobs:
             $hash = (Get-FileHash "release/$file").Hash.ToLowerInvariant()
             [IO.File]::WriteAllText((Join-Path $PWD "release/$file.sha256"), "$hash  $file`n", [Text.Encoding]::ASCII)
           }
+      - name: Check out Kotlin 0.4.0 client sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: plcmanjp/melsec-mc-kotlin
+          ref: 5533098ac45263893939b8a5b76cc342d5429b3d
+          path: peer-kotlin
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the Kotlin peer
+        working-directory: peer-kotlin
+        shell: pwsh
+        run: .\gradlew.bat --no-daemon :melsec-cli:distZip
+      - name: Compare packaged .NET CLI with Kotlin on loopback
+        shell: pwsh
+        run: |
+          ./tests/verify_clients.ps1 -KotlinZip "peer-kotlin/dist/melsec-cli-0.4.0.zip" -DotnetCli "$env:RUNNER_TEMP/check/melsec-cli.dll"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: distribution

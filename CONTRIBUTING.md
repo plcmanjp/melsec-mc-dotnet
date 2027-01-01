@@ -4,6 +4,8 @@ Use .NET 10. Run `dotnet run --project tests` and build `samples/Reader`. Use sy
 
 ## Cross-client checks
 
+Pull requests, main pushes and release tags run the comparison on Windows before artifact upload. The .NET workflow extracts its candidate ZIP and builds the pinned Kotlin peer. Kotlin uses the same `tests/verify_clients.ps1` and `tests/compare_clients.py` from a pinned .NET checkout. Update the peer commit and ZIP name together. When changing the simulator baseline, review its release URL and SHA-256 together. A failed comparison blocks publication.
+
 Use Simulator 1.1.0, Kotlin CLI 0.4.0 and .NET CLI 0.3.0 or compatible builds. Run the [comparison](tests/compare_clients.py) with extracted paths, Python 3.10+, Java 17+ and .NET 10. The script uses the standard library to launch the real clients.
 
 ```sh
